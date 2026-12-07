@@ -1,0 +1,66 @@
+[
+  {
+    "plugin_id": "eyalev.herdr-web",
+    "name": "herdr-web",
+    "version": "0.1.0",
+    "min_herdr_version": "0.7.0",
+    "description": "Mobile-first web UI: drive your agents from a phone browser",
+    "manifest_path": "/Users/richardtrinh/.config/herdr/plugins/github-installations/eyalev.herdr-web-1f8ef7a9f68e/11923-0/checkout/herdr-plugin.toml",
+    "plugin_root": "/Users/richardtrinh/.config/herdr/plugins/github-installations/eyalev.herdr-web-1f8ef7a9f68e/11923-0/checkout",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "command": [
+          "npm",
+          "install",
+          "--no-fund",
+          "--no-audit"
+        ]
+      }
+    ],
+    "startup": [
+      {
+        "command": [
+          "bash",
+          "scripts/plugin-start.sh"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "start",
+        "title": "Start herdr-web server",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "bash",
+          "scripts/plugin-start.sh"
+        ]
+      },
+      {
+        "id": "stop",
+        "title": "Stop herdr-web server",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "bash",
+          "scripts/plugin-stop.sh"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "eyalev",
+      "repo": "herdr-web",
+      "resolved_commit": "a587fd36ca8b02d56672f2c12b3f81189fe9dca2",
+      "managed_path": "/Users/richardtrinh/.config/herdr/plugins/github-installations/eyalev.herdr-web-1f8ef7a9f68e/11923-0/checkout",
+      "installed_unix_ms": 1795918453870
+    }
+  }
+]

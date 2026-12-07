@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
+<rect width="480" height="300" rx="10" fill="#101214"/>
+<g font-family="sans-serif" font-size="10" fill="#a4a7ad">
+<text x="14" y="24">Spaces</text><text x="14" y="48" fill="#eeeeee">workwise</text>
+<text x="14" y="84">Skills / workflows</text><text x="18" y="106" fill="#eeeeee">◇ Build a /goal</text>
+<text x="18" y="126">≡ Lead implementation</text><text x="14" y="160">Space templates</text>
+<text x="18" y="180" fill="#eeeeee">⊞ Agent · diff · shell</text><text x="14" y="214">Worktrees</text>
+<text x="18" y="234">⑂ main</text><text x="14" y="274">Agents</text></g>
+<g fill="#171a1d" stroke="#30343a"><rect x="151" y="34" width="176" height="252" rx="6"/>
+<rect x="335" y="34" width="133" height="157" rx="6"/><rect x="335" y="199" width="133" height="87" rx="6"/></g>
+<g fill="#969da7" font-family="monospace" font-size="10"><text x="165" y="54">Coding agent</text>
+<text x="346" y="54">Changes / files</text><text x="346" y="219">Dev shell</text></g></svg>
