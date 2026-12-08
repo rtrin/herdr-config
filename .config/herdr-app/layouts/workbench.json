@@ -44,6 +44,12 @@
               "content": { "mod": "workbench" }
             },
             {
+              "id": "workflows",
+              "type": "block",
+              "content": { "mod": "workflows" },
+              "size": { "px": 114 }
+            },
+            {
               "id": "agents",
               "type": "block",
               "content": {
@@ -195,6 +201,14 @@
         }
       ],
       "resizable": false
+    }
+  ],
+  "floating": [
+    {
+      "id": "side-question",
+      "content": { "mod": "side-question" },
+      "edge": "right",
+      "align": "end"
     }
   ],
   "background": "canvas",

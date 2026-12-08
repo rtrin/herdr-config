@@ -14,6 +14,12 @@ This is a personal macOS backup, not a portable installer. Some executable, work
 
 ## Agentic coding
 
+Both personal layouts also include **Review PR** / **Implement tests** workflows,
+two OpenCode TUI plugins and additional keyboard shortcuts with their required
+panels. See [personal workflows and shortcuts](docs/personal-workflows.md) for
+setup, trust boundaries, opt-in recovery and verification. These additions do
+not export live sessions or enable global auto-approval.
+
 - Herdr → **Agentic tasks** previews a frozen task contract before approval.
 - `/implement-task`, `/review-task` and `/verify-task` provide interactive workflows.
 - Write jobs require a clean Git checkout and committed `.opencode/agentic.json`; they use isolated worktrees, checks, evidence and bounded review/repair.

@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Review PR", "command": "workflows.review", "words": "skills workflow boundary pull request" },
+    { "title": "Implement integration tests", "command": "workflows.implement", "words": "skills workflow boundary ticket" }
+  ]
+}

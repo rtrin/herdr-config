@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+// kanban: read and change the boards in ~/kanban from a terminal or an agent, keeping the
+// file in the format the board reads. Uses the board's own parsing and editing.
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { COLUMNS, columnIndex, parse, serialize, notesOf, addCard, editCard, removeCard, withLink, importIssues, parseArchive, archiveCards, localDay } from "../board.js";
+import { playbookNamed, PLAYBOOK_LIST } from "../work.js";
+import { STEP_STATUSES, parseRuns, recordPlaybook, recordStep, progress } from "../runs.js";
+
+const DIR = process.env.KANBAN_DIR ?? join(homedir(), "kanban");
+
+const USAGE = `kanban: plain-text kanban boards in ${DIR.replace(homedir(), "~")}
+
+  kanban [show]                  the board, cards numbered
+  kanban boards                  every board
+  kanban add <column> <text>     add a card to a column
+  kanban move <card> <column>    move a card (by number, or a unique part of its text)
+  kanban ship <card>             move a card to ship (done works too)
+  kanban edit <card> <text>      change a card's text
+  kanban link <card> <link>      link a card: #42 (pull request or issue), issue #34, @branch
+  kanban rm <card>               delete a card
+  kanban archive [card]          move the shipped cards, or one card, to the board's archive
+  kanban archived                the archive, newest day first
+  kanban import [--mine] [--label <name>]   the repository's open issues into ideas, once each
+  kanban notes                   the board's notes
+  kanban note <text>             add a line to the board's notes
+
+  For the agent working on the current branch:
+  kanban playbook <name>         the pstack playbook it follows: ${PLAYBOOK_LIST.map((p) => p.playbook).join(", ")}
+  kanban step <n> <status> [note]   step n is now, done or skipped
+  kanban run                     the playbook's steps and where the work stands
+
+  -b, --board <name>   the board (default: the git repository you are in, else main)
+  columns: ${COLUMNS.map((c) => c.toLowerCase()).join(", ")} (todo, wip, test and done still work)`;
+
+class UsageError extends Error {}
+
+function fail(message) {
+  throw new UsageError(message);
+}
+
+// The current repository's board when there is one, like the board opens it. A worktree belongs
+// to its repository: the board is named after the main checkout's folder.
+function defaultBoard() {
+  try {
+    const git = (...args) => execFileSync("git", args, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    const common = git("rev-parse", "--path-format=absolute", "--git-common-dir");
+    const root = common.endsWith("/.git") ? common.slice(0, -5) : git("rev-parse", "--show-toplevel");
+    const name = basename(root);
+    if (existsSync(join(DIR, `${name}.md`))) return name;
+  } catch {
+    // not in a repository
+  }
+  return "main";
+}
+
+function columnOf(name) {
+  const col = columnIndex(name);
+  if (col < 0) fail(`unknown column "${name}"; one of: ${COLUMNS.map((c) => c.toLowerCase()).join(", ")}`);
+  return col;
+}
+
+// Cards are numbered down the columns in order, as `show` prints them.
+function numbered(lanes) {
+  return lanes.flatMap((lane, col) => lane.map((text, row) => ({ col, row, text })));
+}
+
+function findCard(lanes, query) {
+  const cards = numbered(lanes);
+  if (/^\d+$/.test(query ?? "")) {
+    const card = cards[Number(query) - 1];
+    return card ?? fail(`no card ${query}; the board has ${cards.length}`);
+  }
+  const q = String(query ?? "").toLowerCase();
+  const matches = cards.filter((c) => c.text.toLowerCase() === q);
+  const partial = matches.length ? matches : cards.filter((c) => c.text.toLowerCase().includes(q));
+  if (!q || !partial.length) fail(`no card matches "${query}"`);
+  if (partial.length > 1) fail(`"${query}" matches ${partial.length} cards; use its number:\n${partial.map((c) => `  ${cards.indexOf(c) + 1}. ${c.text}`).join("\n")}`);
+  return partial[0];
+}
+
+function show(board, lanes) {
+  const lines = [`# ${board}`];
+  let n = 0;
+  lanes.forEach((lane, col) => {
+    lines.push("", `${COLUMNS[col]} (${lane.length})`);
+    for (const text of lane) lines.push(`  ${++n}. ${text}`);
+  });
+  return lines.join("\n");
+}
+
+// Writes through a temporary file, so the board never reads half a file. Notes are kept.
+function save(path, board, lanes, notes) {
+  write(path, serialize(board, lanes, notes));
+}
+
+function write(path, text) {
+  mkdirSync(join(path, ".."), { recursive: true });
+  const tmp = `${path}.tmp-${process.pid}`;
+  writeFileSync(tmp, text);
+  renameSync(tmp, path);
+}
+
+function currentBranch() {
+  try {
+    const branch = execFileSync("git", ["symbolic-ref", "--short", "-q", "HEAD"], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    if (branch) return branch;
+  } catch {
+    // not in a repository
+  }
+  return fail("run it inside the branch's checkout");
+}
+
+// A run as a checklist: "✓ 1 reproduce  Reproduce it yourself…", the step in hand marked ●.
+function showRun(branch, run) {
+  if (!run) return `no playbook on ${branch} yet; \`kanban playbook <name>\` sets one`;
+  const playbook = playbookNamed(run.playbook);
+  if (!playbook) return `${run.playbook} on ${branch}`;
+  const { done, current } = progress(run, playbook.steps.length);
+  const lines = [`${playbook.playbook} on ${branch}: ${done}/${playbook.steps.length}`];
+  playbook.steps.forEach(([label, step], i) => {
+    const s = run.steps[i + 1];
+    const mark = s?.status === "done" ? "✓" : s?.status === "skipped" ? "–" : current === i + 1 ? "●" : "○";
+    lines.push(`  ${mark} ${i + 1} ${label.padEnd(11)} ${step}${s?.note ? `  (${s.note})` : ""}`);
+  });
+  return lines.join("\n");
+}
+
+export function main(argv) {
+  const args = [...argv];
+  let board = null;
+  const flag = args.findIndex((a) => a === "-b" || a === "--board");
+  if (flag >= 0) [, board] = args.splice(flag, 2);
+  const [command = "show", ...rest] = args;
+  if (command === "help" || command === "-h" || command === "--help") return USAGE;
+  if (command === "boards") {
+    return existsSync(DIR) ? readdirSync(DIR).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort().join("\n") : "";
+  }
+
+  board ??= defaultBoard();
+  const runsFile = (name) => join(DIR, ".runs", `${name}.json`);
+  const archivePath = join(DIR, ".archive", `${board}.md`);
+  const archived = existsSync(archivePath) ? readFileSync(archivePath, "utf8") : null;
+  const readRuns = (name) => parseRuns(existsSync(runsFile(name)) ? readFileSync(runsFile(name), "utf8") : "");
+  const path = join(DIR, `${board}.md`);
+  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+  const lanes = parse(text);
+  const notes = notesOf(text);
+  const change = (result, message) => {
+    if (!result) fail("nothing changed");
+    save(path, board, result.lanes, notes);
+    return message;
+  };
+
+  switch (command) {
+    case "show":
+      return show(board, lanes);
+    case "import": {
+      const args = ["issue", "list", "--state", "open", "--limit", "200", "--json", "number,title"];
+      if (rest.includes("--mine")) args.push("--assignee", "@me");
+      const label = rest.indexOf("--label");
+      if (label >= 0) {
+        if (!rest[label + 1]) fail("give the label: --label <name>");
+        args.push("--label", rest[label + 1]);
+      }
+      let issues;
+      try {
+        issues = JSON.parse(execFileSync(process.env.KANBAN_GH ?? "gh", args, { stdio: ["ignore", "pipe", "pipe"] }).toString());
+      } catch (e) {
+        fail(`couldn't list issues with gh: ${String(e.stderr ?? e.message).trim().split("\n").pop()}`);
+      }
+      const { lanes: next, added } = importIssues(lanes, issues);
+      if (!added.length) return `nothing new: ${issues.length} open issues, all on ${board} already`;
+      save(path, board, next, notes);
+      return `added to ideas:\n${added.map((card) => `  ${card}`).join("\n")}`;
+    }
+    case "notes":
+      return notes || `no notes on ${board} yet; add one with kanban note <text>`;
+    case "note": {
+      const line = rest.join(" ").trim();
+      if (!line) fail("give the note's text");
+      save(path, board, lanes, notes ? `${notes}\n${line}` : line);
+      return `noted on ${board}: ${line}`;
+    }
+    case "add": {
+      const [column, ...words] = rest;
+      const col = columnOf(column);
+      const text = words.join(" ");
+      return change(addCard(lanes, col, text), `added to ${COLUMNS[col].toLowerCase()}: ${text}`);
+    }
+    case "move":
+    case "ship":
+    case "done": {
+      const card = findCard(lanes, rest[0]);
+      const to = command !== "move" ? COLUMNS.length - 1 : columnOf(rest[1]);
+      if (to === card.col) return `already in ${COLUMNS[to].toLowerCase()}: ${card.text}`;
+      const next = lanes.map((lane, i) => (i === card.col ? lane.filter((_, r) => r !== card.row) : i === to ? [...lane, card.text] : lane));
+      return change({ lanes: next }, `moved to ${COLUMNS[to].toLowerCase()}: ${card.text}`);
+    }
+    case "edit": {
+      const card = findCard(lanes, rest[0]);
+      const text = rest.slice(1).join(" ");
+      if (!text.trim()) fail("give the new text; `kanban rm` deletes a card");
+      return change(editCard(lanes, card.col, card.row, text), `edited: ${text}`);
+    }
+    case "link": {
+      const card = findCard(lanes, rest[0]);
+      const token = rest.slice(1).join(" ");
+      if (!/^((issue|pr) )?#\d+$|^@[\w./-]+$/i.test(token)) fail(`link to "#<number>", "issue #<number>" or "@<branch>", not "${token}"`);
+      const text = withLink(card.text, token);
+      if (text === card.text) return `already linked: ${text}`;
+      return change(editCard(lanes, card.col, card.row, text), `linked: ${text}`);
+    }
+    case "playbook": {
+      const playbook = playbookNamed(rest.join(" "));
+      if (!playbook) fail(`unknown playbook "${rest.join(" ")}"; one of: ${PLAYBOOK_LIST.map((p) => p.playbook).join(", ")}`);
+      const branch = currentBranch();
+      const runs = recordPlaybook(readRuns(board), branch, playbook.playbook, new Date().toISOString());
+      write(runsFile(board), JSON.stringify(runs, null, 2));
+      return showRun(branch, runs[branch]);
+    }
+    case "step": {
+      const [n, status, ...note] = rest;
+      if (!/^\d+$/.test(n ?? "") || Number(n) < 1) fail("give the step's number, from 1");
+      if (!STEP_STATUSES.includes(status)) fail(`a step is ${STEP_STATUSES.join(", ")}, not "${status ?? ""}"`);
+      const branch = currentBranch();
+      const before = readRuns(board);
+      const steps = playbookNamed(before[branch]?.playbook)?.steps.length;
+      if (steps && Number(n) > steps) fail(`${before[branch].playbook} has ${steps} steps`);
+      const runs = recordStep(before, branch, Number(n), status, note.join(" "), new Date().toISOString());
+      write(runsFile(board), JSON.stringify(runs, null, 2));
+      return showRun(branch, runs[branch]);
+    }
+    case "run": {
+      const branch = currentBranch();
+      return showRun(branch, readRuns(board)[branch]);
+    }
+    case "archive": {
+      const ship = COLUMNS.length - 1;
+      const cards = rest.length ? [findCard(lanes, rest.join(" "))] : lanes[ship].map((text, row) => ({ col: ship, row, text }));
+      if (!cards.length) return `nothing shipped on ${board} to archive`;
+      write(archivePath, archiveCards(archived, board, cards.map((c) => c.text), localDay()));
+      const next = lanes.map((lane, col) => lane.filter((_, row) => !cards.some((c) => c.col === col && c.row === row)));
+      save(path, board, next, notes);
+      return `archived:\n${cards.map((c) => `  ${c.text}`).join("\n")}`;
+    }
+    case "archived": {
+      const days = parseArchive(archived);
+      if (!days.length) return `nothing archived on ${board} yet`;
+      return days.map((d) => [d.day, ...d.cards.map((card) => `  ${card}`)].join("\n")).join("\n\n");
+    }
+    case "rm": {
+      const card = findCard(lanes, rest[0]);
+      return change(removeCard(lanes, card.col, card.row), `deleted: ${card.text}`);
+    }
+    default:
+      fail(`unknown command "${command}"\n\n${USAGE}`);
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("/kanban")) {
+  try {
+    const out = main(process.argv.slice(2));
+    if (out) console.log(out);
+  } catch (e) {
+    console.error(e instanceof UsageError ? `kanban: ${e.message}` : e);
+    process.exit(1);
+  }
+}

@@ -1,0 +1,12 @@
+#!/bin/sh
+# test stub: ps -o <fields> -p <pid> from $AR_PSTAB (pid|ppid|pgid|tpgid|lstart|command)
+f=""; pid=""
+while [ $# -gt 0 ]; do case "$1" in -o) f="$2"; shift 2;; -p) pid="$2"; shift 2;; *) shift;; esac; done
+line=$(grep "^$pid|" "$AR_PSTAB" | head -n 1)
+[ -n "$line" ] || exit 1
+IFS='|' read -r p pp pg tp ls cmd <<E2
+$line
+E2
+case "$f" in
+  ppid=) echo " $pp";; command=) echo "$cmd";; lstart=) echo "$ls  ";; "pgid=,tpgid=") echo "$pg $tp";; *) exit 2;;
+esac

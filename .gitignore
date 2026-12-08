@@ -31,6 +31,9 @@ __pycache__/
 /.config/herdr-app/installed.json
 /.config/herdr-app/data/
 /.config/herdr-app/layouts/.state/
+/.config/herdr-app/mods/**/.state/
+/.config/herdr-app/mods/**/gpui-kit.d.ts
+*.sock
 /.config/herdr-app/backups/
 /.config/herdr-app/telemetry/
 /.config/herdr-app/update-notes-media/

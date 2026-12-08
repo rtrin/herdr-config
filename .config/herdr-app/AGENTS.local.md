@@ -1,5 +1,8 @@
 # Personal Herdr workbench
 
+- Both `workbench` and `main-prs` include Review PR / Implement tests through `mods/workflows` and the two Boundary OpenCode skills. Preserve the literal `--prompt` argv launch fix; opening a form must never submit work.
+- Personal shortcut panels and the `agent-revive` / `herdr-side-question` TUI plugins are documented in the repository's `docs/personal-workflows.md`. Recovery state is machine-local; recovery remains opt-in and defaults to dry-run.
+
 - Active personal layout: `layouts/workbench.json`, cloned from `main-prs`. Preserve the original layout, PR panel, session recovery and existing terminals.
 - Between Spaces and Agents: `mods/workbench` provides editable prompt drafts, a new-tab template, current-repository worktrees, a global auto-approval switch and an Agentic tasks entry. Drafts only copy text; by default the separate `mods/agentic-tasks` panel runs work only after explicit contract approval.
 - Prompts: `/goal` builder, risk-based implementation workflow, priority, readability and design-system guidance live in `mods/workbench/prompts.js`. Role/model choices live on OpenCode agents. The generated `/goal` retains its 4000-character cap.

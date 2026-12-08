@@ -24,8 +24,8 @@
     "cmd-shift-d": "pane.split:down",
     "cmd-shift-w": "tab.close",
     "cmd-shift-enter": "pane.zoom",
-    "cmd-alt-left": "space.prev",
-    "cmd-alt-right": "space.next",
+    "cmd-alt-left": "pane.go:left",
+    "cmd-alt-right": "pane.go:right",
     "cmd-ctrl-left": "pane.go:left",
     "cmd-ctrl-right": "pane.go:right",
     "cmd-alt-up": "pane.go:up",
@@ -40,6 +40,14 @@
     "cmd-shift-/": "app.help",
     "cmd-b": "layout.toggle:sidebar",
     "cmd-shift-b": "layout.toggle:sidebar",
+    "ctrl-shift-o": "mod.open:screen-picker",
+    "cmd-shift-m": "mod.open:resource-monitor",
+    "cmd-shift-k": "mod.open:kanban-md",
+    "cmd-shift-a": "side-question.open",
+    "cmd-shift-s": {
+      "command": "pane.split",
+      "args": { "direction": "right", "mod": "skills" }
+    },
     "cmd-g": "mod.open:picker",
     "alt-w": "mod.open:picker",
     "alt-z": "pane.zoom",
@@ -78,6 +86,19 @@
     "ctrl-9": "space.select:9"
   },
   "layout:main-prs": {
+    "alt-enter": "tabs-prs.copy-mode",
+    "cmd-alt-1": "tabs-prs.agent-1",
+    "cmd-alt-2": "tabs-prs.agent-2",
+    "cmd-alt-3": "tabs-prs.agent-3",
+    "cmd-alt-4": "tabs-prs.agent-4",
+    "cmd-alt-5": "tabs-prs.agent-5",
+    "cmd-alt-6": "tabs-prs.agent-6",
+    "cmd-alt-7": "tabs-prs.agent-7",
+    "cmd-alt-8": "tabs-prs.agent-8",
+    "cmd-alt-9": "tabs-prs.agent-9",
+    "alt-tab": "tabs-prs.last-pane"
+  },
+  "layout:workbench": {
     "alt-enter": "tabs-prs.copy-mode",
     "cmd-alt-1": "tabs-prs.agent-1",
     "cmd-alt-2": "tabs-prs.agent-2",
