@@ -7,5 +7,5 @@
   "tabs": {
     "mode": "off"
   },
-  "plugins": ["./herdr-opencode"]
+  "plugins": ["./herdr-opencode", "./plugins/agent-revive", "./plugins/herdr-side-question"]
 }

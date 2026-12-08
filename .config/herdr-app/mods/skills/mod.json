@@ -1,0 +1,1 @@
+{ "place": "none", "title": "Skills", "version": "1.2.0", "pinned_source": {"repo": "https://github.com/SimonBystromTableCheck/herdr-mods", "commit": "96e6cf106447f6bf93801f51e4c1ab4b42740d79", "path": "skills/mods/skills", "self_update": "disabled"}, "focusable": true, "panel": {"title": "Skills", "icon": "skills.svg", "leader": "a"} }

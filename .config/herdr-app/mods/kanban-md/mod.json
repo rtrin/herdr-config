@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Kanban",
+  "focusable": true,
+  "overlay": { "kind": "popup", "frame": "none", "width": 2, "height": 2 }
+}
