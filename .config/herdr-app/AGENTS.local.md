@@ -1,7 +1,7 @@
 # Personal Herdr workbench
 
 - Active personal layout: `layouts/workbench.json`, cloned from `main-prs`. Preserve the original layout, PR panel, session recovery and existing terminals.
-- Between Spaces and Agents: `mods/workbench` provides editable prompt drafts, a new-tab template, current-repository worktrees and an Agentic tasks entry. Drafts only copy text; the separate `mods/agentic-tasks` panel runs work only after explicit contract approval.
+- Between Spaces and Agents: `mods/workbench` provides editable prompt drafts, a new-tab template, current-repository worktrees, a global auto-approval switch and an Agentic tasks entry. Drafts only copy text; by default the separate `mods/agentic-tasks` panel runs work only after explicit contract approval.
 - Prompts: `/goal` builder, risk-based implementation workflow, priority, readability and design-system guidance live in `mods/workbench/prompts.js`. Role/model choices live on OpenCode agents. The generated `/goal` retains its 4000-character cap.
 - Template: OpenCode on the left; personal `workbench-changes` panel above a shell on the right. Use Herdr's `knownAgents()` discovery, not noninteractive shell PATH checks. Creating a template creates a fresh tab; it must not rearrange an existing working tab or submit a prompt.
 - The dev-server/shell pane defaults to approximately 10% of the right-hand column height. Apply that once after the new tab is measured; preserve subsequent manual resizing.

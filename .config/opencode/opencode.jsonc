@@ -1,0 +1,374 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "~/.config/opencode/reviewability.md",
+    "~/.config/opencode/screenshot-workflow.md",
+    "~/.config/opencode/mermaid-diagrams.md",
+    "~/.config/opencode/agentic-coding.md"
+  ],
+  "lsp": {
+    "gopls": {
+      "command": [
+        "/Users/richardtrinh/go/bin/gopls"
+      ]
+    }
+  },
+  "permissions": [
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.config/opencode/skills/*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.agents/skills/*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "pwd",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git status *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git diff *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git log *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git show *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git ls-files *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git rev-parse *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npm test *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npm run lint *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npm run typecheck *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npm run build *",
+      "effect": "allow"
+    },
+    {
+      "action": "github_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "github_get_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "github_list_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "github_search_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "supabase_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "supabase_get_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "supabase_list_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "serena_execute_shell_command",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "serena_create_text_file",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "serena_replace_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "serena_insert_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "serena_rename_symbol",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "serena_safe_delete_symbol",
+      "resource": "*",
+      "effect": "ask"
+    }
+  ],
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "shell:git reset --hard *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git clean -f*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git push --force*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git push * --force*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:sudo *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/opencode/github-token",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/opencode/github-token",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "github_delete_repository:*",
+      "effect": "deny"
+    }
+  ],
+  "agents": {
+    "plan": {
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.example",
+          "effect": "allow"
+        }
+      ]
+    }
+  },
+  "mcp": {
+    "servers": {
+      "github": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "disabled": false,
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/opencode/github-token}"
+        }
+      }
+    }
+  },
+  "providers": {
+    "headroom": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "name": "Headroom Proxy",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/v1"
+      },
+      "models": {
+        "gpt-4o": {
+          "name": "GPT-4o",
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "gpt-4.1": {
+          "name": "GPT-4.1",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          }
+        }
+      }
+    }
+  },
+  "provider": {
+    "headroom": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "name": "Headroom Proxy",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/v1"
+      },
+      "models": {
+        "gpt-4o": {
+          "name": "GPT-4o",
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "gpt-4.1": {
+          "name": "GPT-4.1",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          }
+        }
+      }
+    }
+  }
+}

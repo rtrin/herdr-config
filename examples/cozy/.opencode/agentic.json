@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "profiles": {
+    "small": [
+      { "name": "lint", "argv": ["npm", "run", "lint"], "timeout_seconds": 180 },
+      { "name": "typecheck", "argv": ["npm", "run", "typecheck"], "timeout_seconds": 180 },
+      { "name": "unit tests", "argv": ["npm", "test"], "timeout_seconds": 300 },
+      { "name": "build", "argv": ["npm", "run", "build"], "timeout_seconds": 180 }
+    ],
+    "normal": [
+      { "name": "lint", "argv": ["npm", "run", "lint"], "timeout_seconds": 180 },
+      { "name": "typecheck", "argv": ["npm", "run", "typecheck"], "timeout_seconds": 180 },
+      { "name": "unit tests", "argv": ["npm", "test"], "timeout_seconds": 300 },
+      { "name": "build", "argv": ["npm", "run", "build"], "timeout_seconds": 180 },
+      {
+        "name": "native design lint",
+        "argv": ["npm", "run", "ios:design-lint"],
+        "timeout_seconds": 180
+      },
+      { "name": "native build", "argv": ["npm", "run", "ios:build"], "timeout_seconds": 600 },
+      { "name": "native tests", "argv": ["npm", "run", "ios:test"], "timeout_seconds": 900 }
+    ],
+    "high": [
+      { "name": "lint", "argv": ["npm", "run", "lint"], "timeout_seconds": 180 },
+      { "name": "typecheck", "argv": ["npm", "run", "typecheck"], "timeout_seconds": 180 },
+      { "name": "unit tests", "argv": ["npm", "test"], "timeout_seconds": 300 },
+      { "name": "build", "argv": ["npm", "run", "build"], "timeout_seconds": 180 },
+      {
+        "name": "native design lint",
+        "argv": ["npm", "run", "ios:design-lint"],
+        "timeout_seconds": 180
+      },
+      { "name": "native build", "argv": ["npm", "run", "ios:build"], "timeout_seconds": 600 },
+      { "name": "native tests", "argv": ["npm", "run", "ios:test"], "timeout_seconds": 900 },
+      {
+        "name": "local database integration",
+        "argv": ["npm", "run", "test:db"],
+        "timeout_seconds": 300
+      },
+      {
+        "name": "disposable Postgres integration",
+        "argv": ["npm", "run", "test:postgres"],
+        "timeout_seconds": 300
+      }
+    ]
+  }
+}

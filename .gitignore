@@ -1,0 +1,41 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+.env
+.env.*
+*.pem
+*.key
+
+# Authentication and service registration are machine-local.
+/.config/opencode/github-token
+/.config/opencode/auth.json
+/.config/opencode/service.json
+/.config/opencode/*-state.json
+/.config/opencode/backups/
+/.config/opencode/*.headroom-backup
+/.config/opencode/agentic/evidence/
+/.config/opencode/agentic/logs/
+/.config/opencode/agentic/worktrees/
+
+# Do not add fresh session/pane state, screenshots, caches or plugin checkouts.
+# Legacy state already tracked by the initial backup is intentionally unchanged.
+/.config/herdr-app/shared.json
+/.config/herdr-app/view.json
+/.config/herdr-app/window.json
+/.config/herdr-app/installed.json
+/.config/herdr-app/data/
+/.config/herdr-app/layouts/.state/
+/.config/herdr-app/backups/
+/.config/herdr-app/telemetry/
+/.config/herdr-app/update-notes-media/
+/.config/herdr-app/*.png
+/.config/herdr/session.json
+/.config/herdr/session-snapshots/
+/.config/herdr/plugins/.locks/
+/.config/herdr/plugins/github-installations/

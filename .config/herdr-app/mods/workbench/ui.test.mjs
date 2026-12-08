@@ -35,6 +35,7 @@ async function harness(mode) {
     run: (...args) => commands.push(args), openOverlay: (...args) => commands.push(['overlay', ...args]), closeOverlay() {},
     nextCommand: () => new Promise(() => {}), knownAgents: async () => [{ key: 'opencode', installed: true, run: ['opencode'] }],
     exec: async (...args) => { state.executions.push(args); return state.exec ? state.exec(...args) : { code: 0, stdout: '', stderr: '' }; },
+    home: () => '/home/test', readTextFile: async () => null, writeTextFile: async () => null,
   };
   const kit = { View: class {}, div: element };
   const base = { v_flex: element, h_flex: element, TextareaState: { new: textarea }, Textarea: { new: element } };
@@ -100,6 +101,17 @@ test('template creates only a new tab, targets explicit panes and submits no age
   assert.equal(h.state.executions.filter(([, args]) => args[1] === 'tab.new').length, 1);
   assert.equal(h.state.executions.filter(([, args]) => args[1] === 'pane.split').length, 2);
   assert.equal(h.state.executions.some(([, args]) => /close|kill|remove/.test(args[1])), false);
+});
+
+test('global auto-approval switch is above Agentic coding and persists its state', async () => {
+  const h = await harness('sidebar');
+  h.state.modelSpaces = [{ id: 's1', folder: '/repo', tabs: [] }];
+  h.view.render(h.cx);
+  const ids = [...h.nodes.keys()];
+  assert.ok(ids.indexOf('global-auto-approval') < ids.indexOf('heading-Agentic coding'));
+  h.nodes.get('global-auto-approval').click({}, h.cx);
+  assert.equal(h.saved.get('workbench.auto-approve'), true);
+  assert.equal(h.view.autoApprove, true);
 });
 
 test('failed template keeps partially created panes and reports the failure', async () => {

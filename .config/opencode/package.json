@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@goupdate3/opencode-mermaid": "0.1.14",
+    "@opencode/plugin": "2.2.6"
+  }
+}

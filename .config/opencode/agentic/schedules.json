@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "schedules": [
+    {
+      "id": "cozy-health",
+      "enabled": false,
+      "every_hours": 24,
+      "repo": "/Users/richardtrinh/dev/cozy",
+      "title": "Cozy repository health investigation",
+      "task": "Read-only: inspect project instructions, verification scripts, CI configuration and implementation-status documentation. Report concrete inconsistencies, missing setup, security concerns and the next highest-priority task. Do not run scripts, edit files, query production, install dependencies, commit, push or deploy. Clearly distinguish observed facts from unverified behavior."
+    }
+  ]
+}

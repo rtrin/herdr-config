@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "max_concurrent": 2,
+  "max_minutes": 45,
+  "max_cost_usd": 10,
+  "max_repairs": 2,
+  "poll_seconds": 5,
+  "auto_approve": false,
+  "unattended": false,
+  "worktree_directory": "~/.local/share/opencode/agentic/worktrees"
+}

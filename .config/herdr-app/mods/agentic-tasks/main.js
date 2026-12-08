@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { theme, props, focused, exec, checking, closeOverlay, spaces, panes, knownAgents, run, nextCommand } from "herdr";
+import { theme, props, focused, exec, checking, closeOverlay, spaces, panes, knownAgents, run, nextCommand, shared } from "herdr";
 
 const RUNNER = "/Users/richardtrinh/.config/opencode/agentic/runner.py";
 const button = (id, text, action, primary = false, disabled = false) => {
@@ -93,6 +93,7 @@ export default class AgenticTasks extends View {
   }
 
   reviewed(item) { return this.preview && this.previewTask === item.id; }
+  autoApprove() { return shared("workbench.auto-approve") === true; }
 
   applyStatus(task) {
     if (this.selected?.id === task.id) this.selected = task;
@@ -114,15 +115,20 @@ export default class AgenticTasks extends View {
     this.act(cx, async () => {
       const task = await this.call("create", ["--json", JSON.stringify({ repo: this.folder.value(), title: this.title.value(),
         task: this.task.value(), lane: this.lane, readonly: this.readonly, ui: this.ui })]);
-      if (version === this.selectionVersion) this.select(task, true);
+      if (version === this.selectionVersion) {
+        if (this.autoApprove()) this.select(await this.call("start", [task.id, "--approved"]));
+        else this.select(task, true);
+      }
     });
   }
 
   execute(cx, plan = false) {
     const task = this.selected;
-    if (!task || !this.reviewed(task) || this.busy) return;
+    const automatic = this.autoApprove();
+    if (!task || (!automatic && !this.reviewed(task)) || this.busy) return;
     this.act(cx, async () => {
-      this.applyStatus(await this.call(plan ? "approve-plan" : "start", [task.id, "--approved"]));
+      const approvePlan = plan || (automatic && task.state === "awaiting_plan_approval");
+      this.applyStatus(await this.call(approvePlan ? "approve-plan" : "start", [task.id, "--approved"]));
       this.preview = false;
       this.previewTask = null;
     });
@@ -189,8 +195,10 @@ export default class AgenticTasks extends View {
       .when(Boolean(r.verified_hash), el => el.child(this.label(`VERIFIED DIFF SHA256 ${r.verified_hash}`)))
       .when(Boolean(r.plan), el => el.child(this.label("REVIEWED PLAN · read before approval")).child(div().text_size(11).child(r.plan)))
       .when(Boolean(r.report), el => el.child(this.label("INVESTIGATION REPORT")).child(div().text_size(12).child(r.report)))
-      .when(item.state === "queued", el => el.child(div().text_size(11).text_color(t.muted).child("Approve this exact contract to start. No commits, pushes, deployments, remote migrations or automatic permission approvals."))
-        .child(button("task-run", this.reviewed(item) ? "Approve & run task" : "Review & run", (_e, cx) => { if (!this.reviewed(item)) { this.preview = true; this.previewTask = item.id; cx.notify(); } else this.execute(cx); }, true, this.busy)))
+       .when(item.state === "queued", el => el.child(div().text_size(11).text_color(t.muted).child(this.autoApprove() ? "Global auto-approval is ON. The frozen contract will run without another review." : "Approve this exact contract to start. No commits, pushes, deployments or remote migrations."))
+         .child(button("task-run", this.autoApprove() || this.reviewed(item) ? "Approve & run task" : "Review & run", (_e, cx) => {
+           if (!this.autoApprove() && !this.reviewed(item)) { this.preview = true; this.previewTask = item.id; cx.notify(); } else this.execute(cx);
+         }, true, this.busy)))
       .when(item.state === "awaiting_plan_approval", el => el.child(button("task-approve-plan", this.reviewed(item) ? "Approve reviewed plan & implement" : "Review plan for approval", (_e, cx) => {
         if (!this.reviewed(item)) { this.preview = true; this.previewTask = item.id; cx.notify(); } else this.execute(cx, true);
       }, true, this.busy)))

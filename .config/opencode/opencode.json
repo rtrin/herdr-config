@@ -1,0 +1,100 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "headroom": {
+        "type": "local",
+        "command": [
+          "/Library/Frameworks/Python.framework/Versions/3.13/bin/headroom",
+          "mcp",
+          "serve"
+        ],
+        "disabled": false
+      },
+      "playwright": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@latest"
+        ],
+        "disabled": true
+      },
+      "supabase": {
+        "type": "remote",
+        "url": "https://mcp.supabase.com/mcp?project_ref=ypxheqsihtamcqjhfprd&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching",
+        "disabled": false
+      },
+      "serena": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "--from",
+          "serena-agent",
+          "serena",
+          "start-mcp-server",
+          "--project-from-cwd",
+          "--context",
+          "agent",
+          "--open-web-dashboard",
+          "False"
+        ],
+        "disabled": false
+      },
+      "xcodebuild": {
+        "type": "local",
+        "command": [
+          "npx",
+          "--yes",
+          "xcodebuildmcp",
+          "mcp"
+        ]
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest",
+          "--no-usage-statistics",
+          "--no-performance-crux"
+        ]
+      }
+    },
+  },
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "supabase *",
+      "effect": "allow"
+    }
+  ],
+  "providers": {
+    "ollama": {
+      "models": {
+        "qwen3.5:9b": {
+          "name": "Qwen3.5 9B (local)",
+          "modelID": "qwen3.5:9b",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "plugins": [
+    "opencode-antigravity-acp",
+    "./plugins/agentic-auto-approval-v2.js"
+  ]
+}

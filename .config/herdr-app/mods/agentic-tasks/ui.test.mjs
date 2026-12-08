@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-async function harness({ remote = false } = {}) {
+async function harness({ remote = false, autoApprove = false } = {}) {
   const nodes = new Map(), executions = [], spawned = [], commands = [];
   const task = { id: 'task-fixture', state: 'queued', payload: { repo: '/repo with spaces', title: 'Fixture', task: 'literal $() task', lane: 'normal', readonly: false, ui: false, max_minutes: 45, max_cost_usd: 10, max_repairs: 2, profile: { checks: [{ name: 'unit', argv: ['npm', 'test'] }] } }, runtime: {} };
   function element() {
@@ -22,7 +22,8 @@ async function harness({ remote = false } = {}) {
   }
   const textarea = ({ value = '' } = {}) => ({ value: () => value, set_value: next => { value = next; } });
   const cx = { focus_handle: () => ({}), notify() {}, timer: { every() {} }, spawn: fn => spawned.push(fn(cx)), write_to_clipboard() {} };
-  const host = { theme: () => ({}), props: () => ({}), focused: () => ({ space: 'space-1', cwd: '/repo with spaces' }),
+  const host = { theme: () => ({}), props: () => ({}), shared: key => key === 'workbench.auto-approve' && autoApprove,
+    focused: () => ({ space: 'space-1', cwd: '/repo with spaces' }),
     spaces: () => [{ id: 'space-1', machine: remote ? 'remote' : null, tabs: [] }], panes: () => [], checking: () => true,
     closeOverlay() {}, nextCommand: () => new Promise(() => {}), knownAgents: async () => [{ key: 'opencode', installed: true, run: ['opencode'] }], run: (...args) => commands.push(args),
     exec: async (bin, args) => {
@@ -71,6 +72,17 @@ test('preview freezes task via argv and only explicit approval starts it', async
   assert.equal(starts.length, 1);
   assert.equal(starts[0][1].includes('--approved'), true);
   assert.equal(h.commands.length, 0, 'no terminal typing or rearrangement');
+});
+
+test('global auto-approval starts a queued task after creation', async () => {
+  const h = await harness({ autoApprove: true });
+  h.view.title.set_value('Fixture');
+  h.view.task.set_value('run automatically');
+  h.view.queue(h.cx);
+  await h.settle();
+  assert.equal(h.executions.filter(([, args]) => args[1] === 'create').length, 1);
+  assert.equal(h.executions.filter(([, args]) => args[1] === 'start').length, 1);
+  assert.equal(h.view.preview, false);
 });
 
 test('remote execution is refused before task creation', async () => {

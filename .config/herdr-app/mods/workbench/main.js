@@ -1,8 +1,10 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { theme, props, spaces, panes, focused, exec, checking, openOverlay, closeOverlay,
-  run, nextCommand, shared, setShared, layout, knownAgents } from "herdr";
+  run, nextCommand, shared, setShared, layout, knownAgents, home, readTextFile, writeTextFile } from "herdr";
 import { compose, orchestrator, parseWorktrees, snippets } from "./prompts.js";
+
+const CONTROLLER_CONFIG = () => `${home()}/.config/opencode/agentic/config.json`;
 
 function context() {
   const space = spaces().find(s => s.id === focused()?.space);
@@ -26,11 +28,16 @@ export default class Workbench extends View {
     this.mode = props()?.mode ?? "sidebar";
     this.error = "";
     this.busy = false;
+    const savedAutoApproval = shared("workbench.auto-approve");
+    this.autoApprove = typeof savedAutoApproval === "boolean" ? savedAutoApproval : false;
+    this.autoApproveBusy = false;
+    this.autoApproveError = "";
     this.trees = [];
     this.handle = cx.focus_handle();
     if (this.mode !== "sidebar") this.initDraft(cx);
     if (checking()) return;
     if (this.mode === "sidebar") {
+      this.loadAutoApproval(cx);
       this.refresh(cx);
       cx.timer.every(15000, cx => this.refresh(cx));
       cx.spawn(async cx => {
@@ -45,6 +52,54 @@ export default class Workbench extends View {
         }
       });
     }
+  }
+
+  loadAutoApproval(cx) {
+    if (checking()) return;
+    cx.spawn(async cx => {
+      try {
+        const raw = await readTextFile(CONTROLLER_CONFIG());
+        const config = raw ? JSON.parse(raw) : {};
+        const saved = shared("workbench.auto-approve");
+        this.autoApprove = typeof saved === "boolean" ? saved : config.auto_approve === true;
+        setShared("workbench.auto-approve", this.autoApprove);
+      } catch (e) {
+        const saved = shared("workbench.auto-approve");
+        this.autoApprove = typeof saved === "boolean" ? saved : false;
+        this.autoApproveError = `Could not read auto-approval setting: ${String(e.message ?? e)}`;
+      }
+      cx.notify();
+    });
+  }
+
+  setAutoApproval(enabled, cx) {
+    if (this.autoApproveBusy) return;
+    const previous = this.autoApprove;
+    this.autoApprove = enabled;
+    this.autoApproveBusy = true;
+    this.autoApproveError = "";
+    setShared("workbench.auto-approve", enabled);
+    if (checking()) {
+      this.autoApproveBusy = false;
+      cx.notify();
+      return;
+    }
+    cx.spawn(async cx => {
+      try {
+        const path = CONTROLLER_CONFIG();
+        const raw = await readTextFile(path);
+        const config = raw ? JSON.parse(raw) : {};
+        config.auto_approve = enabled;
+        await writeTextFile(path, JSON.stringify(config, null, 2) + "\n", raw);
+      } catch (e) {
+        this.autoApprove = previous;
+        setShared("workbench.auto-approve", previous);
+        this.autoApproveError = `Could not save auto-approval setting: ${String(e.message ?? e)}`;
+      } finally {
+        this.autoApproveBusy = false;
+        cx.notify();
+      }
+    });
   }
 
   initDraft(cx) {
@@ -188,12 +243,29 @@ export default class Workbench extends View {
       .child(div().id(`heading-${label}`).px(4).cursor_pointer().hover(s => s.text_color(t.foreground)).on_click(action).child(tail));
   }
 
+  autoApproval(cx) {
+    const t = theme(), on = this.autoApprove, disabled = this.autoApproveBusy;
+    return h_flex().id("global-auto-approval").min_h(42).px(8).gap(8).items_center().rounded(6)
+      .bg(on ? t.blocked : t.raised).cursor_pointer().hover(s => s.opacity(0.9))
+      .on_click((_e, cx) => this.setAutoApproval(!this.autoApprove, cx))
+      .child(div().w(16).text_color(on ? t.solid_foreground : t.muted).child("!"))
+      .child(v_flex().flex_1().min_w(0).gap(2)
+        .child(div().truncate().text_color(on ? t.solid_foreground : t.foreground).child("Auto-approve all actions"))
+        .child(div().text_size(10).truncate().text_color(on ? t.solid_foreground : t.dim)
+          .child(disabled ? "SAVING…" : on ? "ON · review and permission prompts bypassed" : "OFF · review required")))
+      .child(div().id("global-auto-approval-toggle").w(36).h(20).rounded(10).p(2).flex()
+        .when(on, el => el.justify_end()).bg(on ? t.solid_foreground : t.hover)
+        .child(div().w(16).h(16).rounded(8).bg(on ? t.blocked : t.muted)));
+  }
+
   sidebar(cx) {
     const t = theme();
     if (narrow()) return div().id("workbench-rail").p(8).text_color(t.muted).cursor_pointer().on_click(() => this.openDraft("goal")).child("◇");
     const c = context();
     if (!checking() && this.key !== JSON.stringify([c.folder, c.on])) cx.timer.after(0, cx => this.refresh(cx));
     return v_flex().id("workbench-sidebar").size_full().px(8).text_size(12).overflow_y_scrollbar()
+      .child(this.autoApproval(cx))
+      .when(Boolean(this.autoApproveError), el => el.child(div().px(8).py(4).text_size(10).text_color(t.blocked).child(this.autoApproveError)))
       .child(this.heading("Agentic coding", "↗", () => this.openTasks()))
       .child(this.row("agentic-tasks", "▶", "Agentic tasks", "REVIEW & RUN", () => this.openTasks()))
       .child(this.row("goal-builder", "◇", "Build a /goal prompt", "DRAFT", () => this.openDraft("goal")))
